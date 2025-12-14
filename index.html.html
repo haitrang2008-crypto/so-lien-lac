@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Liên Lạc V7 - Đăng Nhập & Bảo Mật</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 800px; margin: 0 auto; padding: 15px; background-color: #f0f4f8; color: #333; }
+        
+        /* --- 1. GIAO DIỆN AUTH (LOGIN/REGISTER) --- */
+        #auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; }
+        .auth-box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        .auth-tabs { display: flex; border-bottom: 2px solid #eee; margin-bottom: 20px; }
+        .auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; font-weight: bold; color: #888; }
+        .auth-tab.active { color: #0068ff; border-bottom: 2px solid #0068ff; }
+        
+        /* --- 2. GIAO DIỆN CHÍNH --- */
+        .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .user-info { font-weight: bold; color: #555; }
+        .btn-logout { background-color: #333; color: white; border: none; padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+
+        .network-bar { background: #e0e0e0; color: #333; padding: 10px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px;}
+        .mode-btn { padding: 5px 10px; border: none; border-radius: 15px; cursor: pointer; font-weight: bold; opacity: 0.5; }
+        .mode-btn.active { opacity: 1; transform: scale(1.05); color: white; }
+        .mode-offline.active { background-color: #ff9800; }
+        .mode-online.active { background-color: #28a745; }
+
+        .config-box { background: #444; color: #ccc; padding: 10px; border-radius: 4px; margin-top: 10px; font-size: 12px; display: none; width: 100%; }
+        .config-box input { width: 100%; padding: 5px; margin-top: 5px; color: #333; }
+        .hidden { display: none !important; }
+
+        .container { background-color: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2, h3 { color: #0068ff; text-align: center; margin-top: 0; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: 600; display: block; margin-bottom: 6px; color: #444; }
+        select, input, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        
+        .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .checklist label { font-weight: normal; cursor: pointer; display: flex; align-items: center; background: #fafafa; padding: 10px; border-radius: 6px; border: 1px solid #eee; }
+        .checklist input { margin-right: 10px; width: 18px; height: 18px; }
+
+        button { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; width: 100%; margin-bottom: 10px; font-size: 15px; }
+        .btn-gen { background-color: #28a745; margin-bottom: 15px; }
+        .btn-save { background-color: #6f42c1; margin-top: 15px; }
+        
+        /* Contact Group */
+        .contact-group { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 5px; margin-top: 5px; }
+        .contact-group button { font-size: 13px; padding: 10px 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60px; }
+        .contact-group i { font-size: 18px; margin-bottom: 5px; font-style: normal; }
+        .btn-copy { background-color: #607d8b; }
+        .btn-zalo { background-color: #0068ff; }
+        .btn-mess { background-color: #0084ff; background: linear-gradient(45deg, #00c6ff, #0072ff); }
+        .btn-sms { background-color: #ff9800; }
+        .btn-call { background-color: #dc3545; }
+
+        textarea#messageResult { height: 100px; background-color: #f8f9fa; font-family: monospace; font-size: 13px; color: #333; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #0068ff; color: white; }
+    </style>
+</head>
+<body>
+
+<!-- 1. MÀN HÌNH ĐĂNG NHẬP / ĐĂNG KÝ -->
+<div id="auth-screen">
+    <div class="auth-box">
+        <h2 style="margin-bottom: 20px;">🔐 Sổ Liên Lạc Điện Tử</h2>
+        
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchAuth('login')">Đăng Nhập</div>
+            <div class="auth-tab" onclick="switchAuth('register')">Đăng Ký</div>
+        </div>
+
+        <!-- Form Đăng Nhập -->
+        <div id="login-form">
+            <div class="form-group">
+                <input type="text" id="loginUser" placeholder="Tên đăng nhập (Ví dụ: gvcn)">
+            </div>
+            <div class="form-group">
+                <input type="password" id="loginPass" placeholder="Mật khẩu">
+            </div>
+            <button class="btn-zalo" onclick="handleLogin()">Đăng Nhập Ngay</button>
+        </div>
+
+        <!-- Form Đăng Ký -->
+        <div id="register-form" class="hidden">
+            <div class="form-group">
+                <label>Bạn là:</label>
+                <select id="regRole" onchange="toggleRegFields()">
+                    <option value="parent">Phụ Huynh</option>
+                    <option value="teacher">Giáo Viên</option>
+                </select>
+            </div>
+            
+            <!-- Nếu là GV thì nhập mã -->
+            <div class="form-group hidden" id="teacherCodeGroup">
+                <input type="password" id="regCode" placeholder="Mã bí mật nhà trường (123456)">
+            </div>
+
+            <!-- Nếu là PH thì chọn con -->
+            <div class="form-group" id="studentPickGroup">
+                <label>Chọn tên con:</label>
+                <select id="regStudentName">
+                    <option value="Em Thỏ">Em Thỏ</option>
+                    <option value="Em Tú">Em Tú</option>
+                    <option value="Em Nam">Em Nam</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="regUser" placeholder="Tên đăng nhập mới">
+            </div>
+            <div class="form-group">
+                <input type="password" id="regPass" placeholder="Mật khẩu mới">
+            </div>
+            <button class="btn-gen" onclick="handleRegister()">Tạo Tài Khoản</button>
+        </div>
+        
+        <p style="text-align:center; font-size:12px; color:#999; margin-top:15px">
+            *Lưu ý: Tài khoản được lưu trên thiết bị này.
+        </p>
+    </div>
+</div>
+
+<!-- 2. MÀN HÌNH CHÍNH (APP) -->
+<div id="app-screen" class="hidden">
+    
+    <!-- Header: Info & Logout -->
+    <div class="app-header">
+        <span class="user-info">👤 Xin chào: <span id="displayUserName">...</span></span>
+        <button class="btn-logout" onclick="handleLogout()">Đăng xuất</button>
+    </div>
+
+    <!-- Network & Config -->
+    <div class="network-bar">
+        <div style="display:flex; align-items:center; gap:5px;">
+            <span>Chế độ:</span>
+            <button class="mode-btn mode-offline active" id="btn-offline" onclick="setMode('offline')">OFFLINE</button>
+            <button class="mode-btn mode-online" id="btn-online" onclick="setMode('online')">ONLINE</button>
+        </div>
+        <small style="cursor: pointer; text-decoration: underline;" onclick="toggleConfig()">⚙️ Server</small>
+        <div class="config-box" id="config-panel">
+            <label>Link Google Script:</label>
+            <input type="text" id="apiUrlInput" placeholder="https://script.google.com/..." onchange="saveApiUrl()">
+        </div>
+    </div>
+    
+    <!-- KHU VỰC GIÁO VIÊN (Chỉ GV mới thấy) -->
+    <div class="container" id="teacher-section">
+        <h2>📝 Soạn Tin & Báo Cáo</h2>
+        
+        <div class="form-group">
+            <label>1. Chọn Học sinh:</label>
+            <select id="studentSelect" onchange="updatePhone()">
+                <option value="Em Thỏ" data-phone="0343554199">Em Thỏ</option>
+                <option value="Em Tú" data-phone="0979821899">Em Tú</option>
+                <option value="Em Nam" data-phone="0912345678">Em Nam</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>2. SĐT Phụ huynh:</label>
+            <input type="text" id="phoneInput" value="" placeholder="Số điện thoại...">
+        </div>
+
+        <div class="form-group">
+            <label>3. Nội dung nhận xét:</label>
+            <input type="date" id="datePicker" style="margin-bottom: 10px;">
+            <div class="checklist">
+                <label><input type="checkbox" value="Đi học đúng giờ"> ✅ Đi học đúng giờ</label>
+                <label><input type="checkbox" value="Hoàn thành bài"> 📚 Hoàn thành bài</label>
+                <label><input type="checkbox" value="Phát biểu tốt"> 🙋 Phát biểu tốt</label>
+                <label><input type="checkbox" value="Ăn ngủ ngoan"> 🍱 Ăn ngủ ngoan</label>
+                <label><input type="checkbox" value="Nói chuyện riêng"> ⚠️ Nói chuyện riêng</label>
+                <label><input type="checkbox" value="Quên đồ dùng"> ✏️ Quên đồ dùng</label>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <textarea id="extraNote" placeholder="Ghi chú thêm..." style="height:60px"></textarea>
+        </div>
+
+        <button class="btn-gen" onclick="generateMessage()">⚡ TẠO NỘI DUNG</button>
+        <textarea id="messageResult" readonly placeholder="Kết quả..."></textarea>
+
+        <!-- HÀNG NÚT LIÊN LẠC -->
+        <div class="contact-group">
+            <button class="btn-copy" onclick="copyMessage()"><i>📋</i>Copy</button>
+            <button class="btn-zalo" onclick="sendZalo()"><i>💬</i>Zalo</button>
+            <button class="btn-mess" onclick="sendMessenger()"><i>⚡</i>Mess</button>
+            <button class="btn-sms" onclick="sendSMS()"><i>📩</i>SMS</button>
+            <button class="btn-call" onclick="makeCall()"><i>📞</i>Gọi</button>
+        </div>
+
+        <button class="btn-save" id="btnSave" onclick="saveData()">💾 LƯU SỔ</button>
+    </div>
+
+    <!-- KHU VỰC LỊCH SỬ (Cả 2 đều thấy, nhưng PH bị lọc) -->
+    <div class="container">
+        <h3>📖 Lịch Sử: <span class="mode-display" style="color:#888">OFFLINE</span></h3>
+        <button onclick="loadData()" style="width: auto; background: #666; padding: 5px 15px; font-size: 12px; margin-bottom:10px">🔄 Tải lại dữ liệu</button>
+        <div style="overflow-x:auto;">
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th style="width:25%">Ngày/Tên</th>
+                        <th>Nội dung</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- CẤU HÌNH ---
+    const ADMIN_CODE = "123456"; // Mật mã để đăng ký làm Giáo viên
+    let currentMode = 'offline';
+    let apiUrl = localStorage.getItem('googleScriptUrl') || '';
+    let currentUser = null; // Biến lưu người đang đăng nhập
+    let accounts = JSON.parse(localStorage.getItem('appAccounts')) || []; // Lưu danh sách user
+
+    // Khởi tạo
+    document.getElementById('datePicker').valueAsDate = new Date();
+    document.getElementById('apiUrlInput').value = apiUrl;
+    updatePhone();
+
+    // --- 1. XỬ LÝ AUTH (ĐĂNG KÝ/ĐĂNG NHẬP) ---
+
+    function switchAuth(tab) {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        if(tab === 'login') {
+            document.querySelector('.auth-tabs div:first-child').classList.add('active');
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+        } else {
+            document.querySelector('.auth-tabs div:last-child').classList.add('active');
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.remove('hidden');
+        }
+    }
+
+    function toggleRegFields() {
+        const role = document.getElementById('regRole').value;
+        if(role === 'teacher') {
+            document.getElementById('teacherCodeGroup').classList.remove('hidden');
+            document.getElementById('studentPickGroup').classList.add('hidden');
+        } else {
+            document.getElementById('teacherCodeGroup').classList.add('hidden');
+            document.getElementById('studentPickGroup').classList.remove('hidden');
+        }
+    }
+
+    function handleRegister() {
+        const user = document.getElementById('regUser').value.trim();
+        const pass = document.getElementById('regPass').value.trim();
+        const role = document.getElementById('regRole').value;
+        
+        if(!user || !pass) return alert("Vui lòng nhập Tên và Mật khẩu!");
+        if(accounts.find(a => a.user === user)) return alert("Tên đăng nhập đã tồn tại!");
+
+        let newAcc = { user, pass, role };
+
+        if(role === 'teacher') {
+            const code = document.getElementById('regCode').value;
+            if(code !== ADMIN_CODE) return alert("Sai mã bí mật nhà trường!");
+            newAcc.studentName = "ALL";
+        } else {
+            newAcc.studentName = document.getElementById('regStudentName').value;
+        }
+
+        accounts.push(newAcc);
+        localStorage.setItem('appAccounts', JSON.stringify(accounts));
+        alert("✅ Đăng ký thành công! Hãy đăng nhập.");
+        switchAuth('login');
+    }
+
+    function handleLogin() {
+        const user = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value.trim();
+        
+        const acc = accounts.find(a => a.user === user && a.pass === pass);
+        if(!acc) return alert("Sai tên đăng nhập hoặc mật khẩu!");
+
+        // Đăng nhập thành công
+        currentUser = acc;
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('app-screen').classList.remove('hidden');
+        
+        // Hiển thị tên
+        document.getElementById('displayUserName').innerText = acc.user + (acc.role === 'teacher' ? ' (GV)' : ' (PH)');
+
+        // Phân quyền giao diện
+        if(acc.role === 'teacher') {
+            document.getElementById('teacher-section').style.display = 'block';
+        } else {
+            document.getElementById('teacher-section').style.display = 'none'; // PH không thấy chỗ nhập
+        }
+        
+        // Tải dữ liệu
+        loadData();
+    }
+
+    function handleLogout() {
+        currentUser = null;
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+    }
+
+    // --- 2. CÁC HÀM LIÊN LẠC (ZALO/CALL/SMS) ---
+    function updatePhone() {
+        const sel = document.getElementById('studentSelect');
+        const phone = sel.options[sel.selectedIndex].getAttribute('data-phone');
+        document.getElementById('phoneInput').value = phone;
+    }
+    function getPhoneClean() { return document.getElementById('phoneInput').value.replace(/\D/g, ''); }
+    
+    function generateMessage() {
+        const student = document.getElementById('studentSelect').value;
+        const dateRaw = document.getElementById('datePicker').value;
+        const [y, m, d] = dateRaw.split('-');
+        
+        let acts = [];
+        document.querySelectorAll('.checklist input:checked').forEach(c => acts.push("- " + c.value));
+        const note = document.getElementById('extraNote').value.trim();
+
+        let msg = `🔔 THÔNG BÁO\n📅 ${d}/${m}/${y}\n👤 ${student}\n----------\n${acts.join('\n')}\n`;
+        if(note) msg += `📝 Ghi chú: ${note}\n`;
+        msg += `----------\nCảm ơn PH!`;
+
+        document.getElementById('messageResult').value = msg;
+        return { id: Date.now(), date: dateRaw, student, activities: acts.join(', '), note };
+    }
+    function copyMessage() {
+        const t = document.getElementById('messageResult'); t.select(); document.execCommand("copy");
+    }
+    function sendZalo() {
+        const p = getPhoneClean(); copyMessage();
+        if(p) window.open(`https://zalo.me/${p}`, '_blank');
+    }
+    function sendMessenger() {
+        copyMessage();
+        if(/Mobi/i.test(navigator.userAgent)) window.location.href = "fb-messenger://";
+        else window.open("https://www.messenger.com/", "_blank");
+        alert("Đã copy tin. Hãy Dán (Paste) vào Messenger.");
+    }
+    function sendSMS() {
+        const p = getPhoneClean(); const m = encodeURIComponent(document.getElementById('messageResult').value);
+        window.location.href = `sms:${p}${/iPhone/i.test(navigator.userAgent)?'&':'?'}body=${m}`;
+    }
+    function makeCall() { const p = getPhoneClean(); if(p) window.location.href = `tel:${p}`; }
+
+    // --- 3. LOGIC DỮ LIỆU & NETWORK ---
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('btn-offline').className = `mode-btn mode-offline ${mode==='offline'?'active':''}`;
+        document.getElementById('btn-online').className = `mode-btn mode-online ${mode==='online'?'active':''}`;
+        document.querySelector('.mode-display').innerText = mode.toUpperCase();
+        if(!apiUrl && mode==='online') alert("⚠️ Chưa nhập Link Server!");
+        if(currentUser) loadData();
+    }
+    function toggleConfig() { 
+        const el = document.getElementById('config-panel'); el.style.display = el.style.display==='block'?'none':'block'; 
+    }
+    function saveApiUrl() { apiUrl = document.getElementById('apiUrlInput').value; localStorage.setItem('googleScriptUrl', apiUrl); alert("Đã lưu!"); }
+
+    function saveData() {
+        const dataObj = generateMessage();
+        if(currentMode === 'offline') {
+            let local = JSON.parse(localStorage.getItem('studentHistory')) || [];
+            local.unshift(dataObj);
+            localStorage.setItem('studentHistory', JSON.stringify(local));
+            alert("✅ Đã lưu Offline!"); loadData();
+        } else {
+            if(!apiUrl) return alert("Thiếu Link Online");
+            document.getElementById('btnSave').innerText = "⏳ Đang gửi...";
+            fetch(apiUrl, { method: 'POST', mode: 'no-cors', headers:{'Content-Type':'application/json'}, body:JSON.stringify(dataObj)})
+            .then(()=>{ alert("✅ Đã lưu Online!"); document.getElementById('btnSave').innerText="💾 LƯU SỔ"; loadData(); })
+            .catch(e=>{ alert("Lỗi: "+e); document.getElementById('btnSave').innerText="💾 LƯU SỔ"; });
+        }
+    }
+
+    function loadData() {
+        const tbody = document.querySelector('#historyTable tbody');
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center">⏳ Đang tải...</td></tr>';
+        
+        const render = (data) => {
+            // LỌC DỮ LIỆU THEO QUYỀN (QUAN TRỌNG)
+            if(currentUser.role === 'parent') {
+                // Nếu là Phụ huynh -> Chỉ lấy dòng có tên con mình
+                data = data.filter(item => item.student === currentUser.studentName);
+            }
+            
+            tbody.innerHTML = '';
+            if(data.length===0) return tbody.innerHTML = '<tr><td colspan="2" style="text-align:center">Chưa có dữ liệu</td></tr>';
+            
+            data.sort((a,b)=>b.id-a.id).forEach(item => {
+                const row = `<tr><td><strong>${item.date}</strong><br>${item.student}</td><td>${item.activities}<br><i>${item.note}</i></td></tr>`;
+                tbody.innerHTML += row;
+            });
+        };
+
+        if(currentMode==='offline') {
+            render(JSON.parse(localStorage.getItem('studentHistory')) || []);
+        } else {
+            fetch(apiUrl).then(r=>r.json()).then(render).catch(()=>tbody.innerHTML='<tr><td colspan="2">Lỗi tải Server</td></tr>');
+        }
+    }
+</script>
+</body>
+</html>
